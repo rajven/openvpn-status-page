@@ -19,6 +19,10 @@ persist-key
 persist-tun
 remote-cert-tls server
 
+# Require username/password in addition to the client certificate.
+# The server verifies them via auth-user-pass-verify (verify_client.sh).
+auth-user-pass
+
 verb 2
 mute 20
 

@@ -558,7 +558,7 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 
 // Функция для обработки действий (ban/unban)
-function handleAction(serverName, action, clientName) {
+function handleAction(serverName, action, clientName, password = null) {
     console.log('=== handleAction START ===');
     console.log('Server:', serverName, 'Action:', action, 'Client:', clientName);
     const csrf = document.querySelector('meta[name="csrf_token"]').content;
@@ -567,6 +567,9 @@ function handleAction(serverName, action, clientName) {
     params.append('action', action);
     params.append('client', clientName);
     params.append('csrf', csrf);
+    if (password !== null && password !== undefined) {
+        params.append('password', password);
+    }
 
     fetch('handle_action.php', {
         method: 'POST',
@@ -606,6 +609,22 @@ function handleAction(serverName, action, clientName) {
             });
         
             console.log('=== handleAction END ===');
+        }
+
+        // Смена пароля auth-user-pass (на сервере его проверяет verify_client.sh):
+        // сначала подтверждение намерения, затем ввод и повтор нового пароля
+        function passwdAction(server, username) {
+            if (!confirm(`Change password for user "${username}" on server "${server}"?`)) return;
+            const password = prompt(`New password for "${username}" (8-128 characters):`);
+            if (password === null) return;
+            const repeat = prompt('Repeat the new password:');
+            if (repeat === null) return;
+            if (password !== repeat) { alert('Passwords do not match'); return; }
+            if (password.length < 8 || password.length > 128 || /[:\x00-\x1f\x7f]/.test(password)) {
+                alert('Invalid password: 8-128 characters, no colons or control characters');
+                return;
+            }
+            handleAction(server, 'passwd', username, password);
         }
 
         // Функция для переключения спойлера

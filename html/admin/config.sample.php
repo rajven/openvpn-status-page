@@ -12,6 +12,8 @@ return [
         'title' => 'Server1',
         'config' => '/etc/openvpn/server/server.conf',
         'ccd' => '/etc/openvpn/server/server/ccd',
+        // Passwd file for auth-user-pass (see verify_client.sh)
+        'passwd' => '/etc/openvpn/server/server/passwd',
         'port' => '3003',
         'host' => '127.0.0.1',
         'password' => 'password',

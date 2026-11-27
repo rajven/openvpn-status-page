@@ -149,4 +149,29 @@ validate_ccd_path() {
     fi
 }
 
+# Validate a bare username (not a path) received from the web layer.
+# Same charset as validate_ccd_path, minus the path checks.
+validate_username() {
+    if [[ ! "$1" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$ ]]; then
+        # Do not echo the value: it failed validation and may be hostile
+        log "Error: Invalid username format (rejected)"
+        exit 1
+    fi
+}
+
+# Validate a password for the auth-user-pass passwd file.
+# 8-128 chars, no control characters, no colons: the file is line-based
+# (username:secret) and a colon/newline would corrupt or forge entries.
+validate_password() {
+    local p="$1"
+    if [[ ${#p} -lt 8 || ${#p} -gt 128 ]]; then
+        log "Error: Invalid password length (8-128 characters required)"
+        exit 1
+    fi
+    if [[ "$p" == *:* || "$p" =~ [[:cntrl:]] ]]; then
+        log "Error: Invalid password characters (colons and control characters are not allowed)"
+        exit 1
+    fi
+}
+
 #mlog "Script called with: $0 $@"

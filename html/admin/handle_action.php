@@ -67,6 +67,16 @@ try {
         case 'remove':
             $result = removeCCD($server, $client_name);
             break;
+        case 'passwd':
+            $password = (string)($_POST['password'] ?? '');
+            if (!isValidPassword($password)) {
+                die(json_encode(['success' => false, 'message' => 'Invalid password: use 8-128 characters without colons or control characters']));
+            }
+            if (empty($server['passwd'])) {
+                die(json_encode(['success' => false, 'message' => 'Password auth is not configured for this server (passwd param missing)']));
+            }
+            $result = passwdClient($server, $client_name, $password);
+            break;
         default:
             throw new Exception('Invalid action');
     }

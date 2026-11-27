@@ -665,6 +665,27 @@ function revokeClient($server, $client_name) {
 }
 
 
+function passwdClient($server, $client_name, $password) {
+    if (empty($server["passwd"]) || empty($client_name) || empty($password) || empty(PASSWD_CLIENT)) { return false; }
+
+    $script_path = PASSWD_CLIENT;
+    // Пароль передаётся через stdin (argv виден в ps остальным пользователям).
+    // printf, а не echo: пароль, начинающийся с "-n"/"-e", echo съел бы как флаг.
+    $command = sprintf(
+        "printf '%%s\\n' %s | sudo %s %s %s - 2>&1",
+        escapeshellarg($password),
+        escapeshellcmd($script_path),
+        escapeshellarg($server['passwd']),
+        escapeshellarg($client_name)
+    );
+    exec($command, $output, $return_var);
+
+    $_SESSION['last_request_time'] = [];
+
+    return $return_var === 0;
+}
+
+
 function formatBytes($bytes) {
     $bytes = (int)$bytes;
     if ($bytes <= 0) return '0 B';
@@ -680,6 +701,16 @@ function formatBytes($bytes) {
 function isValidUsername($username) {
     return is_string($username)
         && preg_match('/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$/', $username) === 1;
+}
+
+// Пароль auth-user-pass: 8-128 символов, без двоеточий и управляющих
+// символов — passwd-файл построчный (username:secret), двоеточие или
+// перевод строки внутри пароля позволили бы подделать записи в нём.
+function isValidPassword($password) {
+    return is_string($password)
+        && strlen($password) >= 8
+        && strlen($password) <= 128
+        && preg_match('/[:\x00-\x1f\x7f]/', $password) === 0;
 }
 
 function isClientActive($active_clients,$username) {

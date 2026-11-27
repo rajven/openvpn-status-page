@@ -46,8 +46,9 @@ $ccd_file = $servers[$server_name]['ccd'] . "/" . $username;
 $script_path = PUT_USER_CCD;
 
 // Команда для записи через stdin
+// printf, а не echo: конфиг, начинающийся с "-n"/"-e", echo съел бы как флаг
 $command = sprintf(
-    'echo %s | sudo %s %s - 2>&1',
+    "printf '%%s\\n' %s | sudo %s %s - 2>&1",
     escapeshellarg($config),
     escapeshellcmd($script_path),
     escapeshellarg($ccd_file)
