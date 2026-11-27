@@ -666,25 +666,52 @@ function revokeClient($server, $client_name) {
 
 
 function passwdClient($server, $client_name, $password) {
-    if (empty($server["passwd"]) || empty($client_name) || empty($password) || empty(PASSWD_CLIENT)) { return false; }
+    if (empty($server["user_passwd"]) || empty($client_name) || empty($password) || empty(PASSWD_CLIENT)) {
+        return false;
+    }
 
     $script_path = PASSWD_CLIENT;
-    // Пароль передаётся через stdin (argv виден в ps остальным пользователям).
-    // printf, а не echo: пароль, начинающийся с "-n"/"-e", echo съел бы как флаг.
-    $command = sprintf(
-        "printf '%%s\\n' %s | sudo %s %s %s - 2>&1",
-        escapeshellarg($password),
-        escapeshellcmd($script_path),
-        escapeshellarg($server['passwd']),
-        escapeshellarg($client_name)
-    );
-    exec($command, $output, $return_var);
+    $tmpDir = dirname(__DIR__) . '/tmp';
 
-    $_SESSION['last_request_time'] = [];
+    if (!is_dir($tmpDir) || !is_writable($tmpDir)) {
+        error_log("passwdClient: temp dir $tmpDir is not writable");
+        return false;
+    }
 
-    return $return_var === 0;
+    $tmpFile = @tempnam($tmpDir, 'pwd_');
+    if ($tmpFile === false) {
+        error_log("passwdClient: tempnam failed in $tmpDir");
+        return false;
+    }
+
+    try {
+        if (@file_put_contents($tmpFile, $password . "\n") === false) {
+            error_log("passwdClient: cannot write to $tmpFile");
+            return false;
+        }
+        @chmod($tmpFile, 0600);
+
+        $command = sprintf(
+            "sudo -n -- %s %s %s %s 2>&1",
+            escapeshellarg($script_path),
+            escapeshellarg($server['user_passwd']),
+            escapeshellarg($client_name),
+            escapeshellarg($tmpFile)
+        );
+
+        exec($command, $output, $return_var);
+
+        if ($return_var !== 0) {
+            error_log("passwdClient: exit=$return_var, output=" . implode("\n", $output));
+        }
+
+        return $return_var === 0;
+    } finally {
+        if (file_exists($tmpFile)) {
+            @unlink($tmpFile);
+        }
+    }
 }
-
 
 function formatBytes($bytes) {
     $bytes = (int)$bytes;

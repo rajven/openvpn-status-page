@@ -129,7 +129,9 @@ ob_start();
                 	        class="btn ban-btn">Revoke</button>
                     <?php endif; ?>
 		    <button class="btn" onclick="editCCD('<?= $server_name ?>','<?= htmlspecialchars($client['name']) ?>')">Edit CCD</button>
+		    <?php if (!empty($server['user_passwd'])): ?>
 		    <button class="btn" onclick="passwdAction('<?= $server_name ?>','<?= htmlspecialchars($client['name']) ?>')">Passwd</button>
+                    <?php endif; ?>
                 </td>
             </tr>
             <?php endforeach; ?>
@@ -241,7 +243,9 @@ ob_start();
                                         class="btn remove-btn">Remove CCD</button>
                                 <?php endif; ?>
 				    <button class="btn" onclick="editCCD('<?= $server_name ?>','<?= htmlspecialchars($account['username']) ?>')">Edit CCD</button>
+				<?php if (!empty($server['user_passwd'])): ?>
 				    <button class="btn" onclick="passwdAction('<?= $server_name ?>','<?= htmlspecialchars($account['username']) ?>')">Passwd</button>
+                                <?php endif; ?>
                             <?php endif; ?>
                         </td>
                     </tr>

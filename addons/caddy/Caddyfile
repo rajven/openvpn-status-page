@@ -15,7 +15,7 @@ vpn.example.com {
 		-X-Powered-By
 	}
 
-	@sensitive path /.env /.ht* /.*.swp /*.swp /.git /.git/*
+	@sensitive path /.env /.ht* /.*.swp /*.swp /.git /.git/* /tmp/*
 	respond @sensitive 403
 
 	respond /favicon.ico "" 204

@@ -95,6 +95,7 @@ main() {
 
     mv "$tmp" "$passwd_file"
     chmod 600 "$passwd_file"
+    chown "${owner_user}:${owner_group}" "$passwd_file"
 
     log "Password set for user ${username} in ${passwd_file}"
     exit 0

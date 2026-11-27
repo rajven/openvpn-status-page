@@ -16,15 +16,6 @@
 #   username:$2y$...   bcrypt (requires htpasswd from apache2-utils)
 #   username:secret    plaintext (compat; new entries are always hashed)
 #
-# The passwd file location comes from `passwd_file` in cmd/config or from the
-# PASSWD_FILE environment variable, which per-server wrapper scripts can set:
-#   #!/bin/bash
-#   export PASSWD_FILE=/etc/openvpn/server/server2/passwd
-#   source /etc/openvpn/server/cmd/verify_client.sh "$1"
-#
-# NOTE: credentials are compared exactly. Never build a regex/pattern from
-# user input: with grep /^user:pass$/ a password of ".*" authenticates
-# against ANY entry of that user (the classic bug in auth scripts).
 
 set -o nounset
 set -o pipefail
@@ -34,7 +25,7 @@ source "$SCRIPT_DIR/config"
 source "$SCRIPT_DIR/functions.sh"
 
 # Per-server override via environment, otherwise the value from config
-PASSWD_FILE="${PASSWD_FILE:-${passwd_file:-}}"
+PASSWD_FILE="${passwords[$config]}"
 if [[ -z "$PASSWD_FILE" ]]; then
     log "Error: passwd file not configured (passwd_file in config or PASSWD_FILE env)"
     exit 1

@@ -1,2 +1,6 @@
 owner_user=nobody
 owner_group=nogroup
+
+declare -A passwords
+
+passwords["server1.conf"]="/etc/openvpn/server/server1/user.passwd"
