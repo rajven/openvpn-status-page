@@ -1,6 +1,11 @@
 owner_user=nobody
 owner_group=nogroup
 
+# Passwd files for auth-user-pass verification (verify_client.sh).
+# Key = basename of the server's config file: OpenVPN exports the pathname
+# via the `config` env var, the script strips the directory before lookup
+# ("server1.conf" matches /etc/openvpn/server/server1.conf).
+# Value = path to the passwd file; must match the panel's 'user_passwd'.
 declare -A passwords
 
 passwords["server1.conf"]="/etc/openvpn/server/server1/user.passwd"

@@ -24,11 +24,22 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/config"
 source "$SCRIPT_DIR/functions.sh"
 
-# Per-server override via environment, otherwise the value from config
-PASSWD_FILE="${passwords[$config]}"
+# Passwd file lookup. OpenVPN exports the `config` env var = the pathname
+# given to --config (via systemd it is absolute: /etc/openvpn/server/server1.conf),
+# while cmd/config keys the array by the config file BASENAME - so normalize
+# before the lookup, otherwise the key never matches and every auth fails.
+# PASSWD_FILE env overrides both (for per-server wrapper scripts).
+PASSWD_FILE="${PASSWD_FILE:-}"
 if [[ -z "$PASSWD_FILE" ]]; then
-    log "Error: passwd file not configured (passwd_file in config or PASSWD_FILE env)"
-    exit 1
+    config_key="${config:-}"
+    config_key="${config_key##*/}"
+    if [[ -n "$config_key" ]]; then
+        PASSWD_FILE="${passwords[$config_key]:-}"
+    fi
+    if [[ -z "$PASSWD_FILE" ]]; then
+        log "Error: no passwd file configured for config '${config:-}' (add passwords[\"$config_key\"] to cmd/config or export PASSWD_FILE)"
+        exit 1
+    fi
 fi
 
 fail() {
