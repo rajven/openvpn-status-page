@@ -15,7 +15,7 @@ return [
         // Passwd file for auth-user-pass (see verify_client.sh).
         // Must match passwords["server1.conf"] in /etc/openvpn/server/cmd/config
 //        'user_passwd' => '/etc/openvpn/server/server1/user.passwd',
-        'port' => '3003',
+        'port' => '3001',
         'host' => '127.0.0.1',
         'password' => 'password',
         'cfg_template' => 'server1.ovpn.template',
