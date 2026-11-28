@@ -36,8 +36,8 @@ DOMAIN="vpn.example.com"
 PHP_SOCK="/run/php/php-fpm.sock"             # пусто = автодетект /run/php/php*-fpm*.sock
 PHP_USER="www-data"     # пользователь, от которого php-fpm зовёт sudo
 OWNER_USER="nobody"; OWNER_GROUP="nogroup"  # владелец passwd-файла (cmd/config)
-MGMT_PORT="3001"; MGMT_HOST="127.0.0.1"; MGMT_PASSWORD="admin"
-ADMIN_USER="admin"; ADMIN_PASS="admin"
+MGMT_PORT="3001"; MGMT_HOST="127.0.0.1"; MGMT_PASSWORD=""
+ADMIN_USER="admin"; ADMIN_PASS=""
 PKI_INDEX=""            # пусто = $OPENVPN_DIR/$SERVER_NAME/rsa/pki/index.txt
 OPENVPN_DIR="/etc/openvpn/server"
 OPENVPN_CONF=""         # пусто = $OPENVPN_DIR/$SERVER_NAME.conf
@@ -348,6 +348,13 @@ owner_group=@@OWNER_GROUP@@
 declare -A passwords
 
 passwords["@@SERVER@@.conf"]="@@PASSWD@@"
+
+# Per-server flag: accept users NOT present in the passwd file
+# (see verify_client.sh header / config.sample). Users that ARE listed
+# must still present the right password. Uncomment to enable;
+# keep commented to reject unknown users (default, fail closed).
+# declare -A allow_unknown
+# allow_unknown["@@SERVER@@.conf"]=1
 CMDEOF
     } | sed -e "s|@@NOW@@|$NOW|" \
             -e "s|@@OWNER_USER@@|$OWNER_USER|g" \
@@ -413,12 +420,16 @@ htpasswd_files() { # nginx: /etc/nginx/.htpasswd-*, apache: /etc/apache2/...
     local ccd_t; ccd_t="$(rp "$base/.htpasswd-ccd")"
     if [[ -e "$ccd_t" && $FORCE -eq 0 ]]; then ok ".htpasswd-ccd уже есть"; return 0; fi
     log "создаю пустой $base/.htpasswd-ccd"
-    if [[ $DRY_RUN -eq 1 ]]; then 
-        dry "touch $ccd_t"; 
+    if [[ $DRY_RUN -eq 1 ]]; then
+        dry "touch $ccd_t";
         else
         touch "$ccd_t"
         chmod 0640 "$ccd_t"
-        chown ${PHP_USER}:${PHP_USER} "$ccd_t"
+        if [[ $EUID -eq 0 && -z "$ROOT" ]]; then
+            chown ${PHP_USER}:${PHP_USER} "$ccd_t"
+        else
+            warn "chown ${PHP_USER}:${PHP_USER} выполнится при первом обновлении от root"
+        fi
         warn "в .htpasswd-ccd нет пользователей — добавьте VPN-пользователей:"
     fi
 }
