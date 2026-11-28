@@ -45,3 +45,4 @@ define('REMOVE_CCD','/etc/openvpn/server/cmd/remove_ccd.sh');
 define('GET_USER_CCD','/etc/openvpn/server/cmd/show_user_config.sh');
 define('PUT_USER_CCD','/etc/openvpn/server/cmd/write_user_config.sh');
 define('PASSWD_CLIENT','/etc/openvpn/server/cmd/passwd_client.sh');
+define('SHOW_USER_WITH_PASSWD','/etc/openvpn/server/cmd/show_users.sh');

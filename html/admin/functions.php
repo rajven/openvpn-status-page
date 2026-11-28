@@ -474,6 +474,24 @@ function getAccountList($server) {
             $accounts[$username]["ip"] = $ip;
         }
     }
+
+    // Ищем пароли
+    if (!empty($server['user_passwd'])) {
+        $command = sprintf(
+            'sudo %s %s 2>&1',
+            escapeshellcmd(SHOW_USER_WITH_PASSWD),
+            escapeshellarg($server['user_passwd'])
+            );
+        exec($command, $index_content, $return_var);
+        if ($return_var == 0) {
+            foreach ($index_content as $line) {
+                $username = trim($line);
+                if (empty($username)) { continue; }
+                if (!empty($accounts[$username])) { $accounts[$username]['password_exists'] = 1; }
+            }
+        }
+    }
+
     return $accounts;
 }
 

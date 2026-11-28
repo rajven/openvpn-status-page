@@ -61,7 +61,7 @@ usage() {
   --php-sock PATH       сокет php-fpm (дефолт: автодетект в /run/php)
   --php-user USER       кто зовёт sudo (дефолт www-data; с Caddy часто caddy)
   --owner-user/-group   владелец passwd-файла в cmd/config (дефолт nobody/nogroup)
-  --mgmt-port/-host     management-интерфейс OpenVPN (дефолт 3003/127.0.0.1)
+  --mgmt-port/-host     management-интерфейс OpenVPN (дефолт 3001/127.0.0.1)
   --mgmt-password PW    пароль management (иначе: openssl rand -hex 12)
   --admin-user/-pass    учётка админа для HTTP Basic (/admin); пароль иначе
                         генерируется и печатается в конце
@@ -383,7 +383,7 @@ install_openvpn_dirs() {
 }
 
 install_sudoers() {
-    local src="$REPO_DIR/addons/sudoers.d/www-data"
+    local src="$REPO_DIR/addons/sudoers.d/openvpn-status"
     local t; t="$(rp /etc/sudoers.d/openvpn-status)"
     backup_file /etc/sudoers.d/openvpn-status
     log "sudoers → /etc/sudoers.d/openvpn-status (пользователь $PHP_USER)"

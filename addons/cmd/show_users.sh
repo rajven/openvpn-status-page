@@ -25,7 +25,7 @@ main() {
     local passwd_file="$1"
 
     if [[ -f "$passwd_file" ]]; then
-        awk -F':' '{ print $1 }'
+        awk -F':' '{ print $1 }' <"$passwd_file"
     fi
 
     exit 0

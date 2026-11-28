@@ -131,7 +131,9 @@ ob_start();
 		    <button class="btn" onclick="editCCD('<?= $server_name ?>','<?= htmlspecialchars($client['name']) ?>')">Edit CCD</button>
 		    <?php if (!empty($server['user_passwd'])): ?>
 			    <button class="btn" onclick="passwdAction('<?= $server_name ?>','<?= htmlspecialchars($client['name']) ?>')">Passwd</button>
-			    <button class="btn" onclick="delPasswdAction('<?= $server_name ?>','<?= htmlspecialchars($client['name']) ?>')">Del Passwd</button>
+                            <?php if (!empty($account['password_exists'])): ?>
+	        		    <button class="btn" onclick="delPasswdAction('<?= $server_name ?>','<?= htmlspecialchars($client['name']) ?>')">Del Passwd</button>
+                            <?php endif; ?>
                     <?php endif; ?>
                 </td>
             </tr>
@@ -246,7 +248,9 @@ ob_start();
 				    <button class="btn" onclick="editCCD('<?= $server_name ?>','<?= htmlspecialchars($account['username']) ?>')">Edit CCD</button>
 				<?php if (!empty($server['user_passwd'])): ?>
 				    <button class="btn" onclick="passwdAction('<?= $server_name ?>','<?= htmlspecialchars($account['username']) ?>')">Passwd</button>
-				    <button class="btn" onclick="delPasswdAction('<?= $server_name ?>','<?= htmlspecialchars($account['username']) ?>')">Del Passwd</button>
+        				<?php if (!empty($account['password_exists'])): ?>
+	        			    <button class="btn" onclick="delPasswdAction('<?= $server_name ?>','<?= htmlspecialchars($account['username']) ?>')">Del Passwd</button>
+                                        <?php endif; ?>
                                 <?php endif; ?>
                             <?php endif; ?>
                         </td>
