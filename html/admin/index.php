@@ -627,6 +627,16 @@ function handleAction(serverName, action, clientName, password = null) {
             handleAction(server, 'passwd', username, password);
         }
 
+        // Удаление пароля: запись убирается из passwd-файла целиком.
+        // Дальнейший доступ определяет allow_unknown в cmd/config: если флаг
+        // не включён, пользователь после удаления больше не сможет подключиться.
+        function delPasswdAction(server, username) {
+            const msg = `Delete password entry for user "${username}" on server "${server}"?\n\n`
+                + 'The entry is removed from the passwd file. Unless allow_unknown is enabled for this server in cmd/config, the user will no longer be able to connect.';
+            if (!confirm(msg)) return;
+            handleAction(server, 'del_passwd', username);
+        }
+
         // Функция для переключения спойлера
         function toggleSpoiler(button) {
             const content = button.nextElementSibling;

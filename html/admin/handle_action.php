@@ -77,6 +77,12 @@ try {
             }
             $result = passwdClient($server, $client_name, $password);
             break;
+        case 'del_passwd':
+            if (empty($server['user_passwd'])) {
+                die(json_encode(['success' => false, 'message' => 'Password auth is not configured for this server (passwd param missing)']));
+            }
+            $result = passwdClientDelete($server, $client_name);
+            break;
         default:
             throw new Exception('Invalid action');
     }

@@ -9,3 +9,14 @@ owner_group=nogroup
 declare -A passwords
 
 passwords["server1.conf"]="/etc/openvpn/server/server1/user.passwd"
+
+# Per-server policy for users NOT present in the passwd file:
+#   allow_unknown["server1.conf"]=1  → let unknown users connect (their
+#       password is not checked; users that ARE in the file must still
+#       present the right password)
+#   unset/0 (default) → reject unknown users
+# A missing or unreadable passwd file is a hard error either way.
+# Without a config basename (PASSWD_FILE-only wrapper) the flag is not applied.
+declare -A allow_unknown
+
+# allow_unknown["server1.conf"]=0

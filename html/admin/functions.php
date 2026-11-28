@@ -713,6 +713,30 @@ function passwdClient($server, $client_name, $password) {
     }
 }
 
+// Удаление пароля пользователя из passwd-файла (idempotent: запись может
+// уже отсутствовать). Пароль для этого не нужен — argv без секретов.
+// Дальнейший доступ юзера определяет allow_unknown в cmd/config.
+function passwdClientDelete($server, $client_name) {
+    if (empty($server['user_passwd']) || empty($client_name) || empty(PASSWD_CLIENT)) {
+        return false;
+    }
+
+    $command = sprintf(
+        "sudo -n -- %s %s %s -d 2>&1",
+        escapeshellarg(PASSWD_CLIENT),
+        escapeshellarg($server['user_passwd']),
+        escapeshellarg($client_name)
+    );
+
+    exec($command, $output, $return_var);
+
+    if ($return_var !== 0) {
+        error_log("passwdClientDelete: exit=$return_var, output=" . implode("\n", $output));
+    }
+
+    return $return_var === 0;
+}
+
 function formatBytes($bytes) {
     $bytes = (int)$bytes;
     if ($bytes <= 0) return '0 B';

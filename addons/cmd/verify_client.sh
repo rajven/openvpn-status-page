@@ -16,6 +16,13 @@
 #   username:$2y$...   bcrypt (requires htpasswd from apache2-utils)
 #   username:secret    plaintext (compat; new entries are always hashed)
 #
+# Users NOT present in the passwd file are rejected by default. If the
+# per-server flag allow_unknown is set to 1 in cmd/config (keyed by the
+# config basename, same array style as passwords), unknown users are
+# accepted without a password check; users that ARE listed must still
+# present a valid password. A missing or unreadable passwd file remains
+# a hard error regardless of this flag.
+#
 
 set -o nounset
 set -o pipefail
@@ -30,9 +37,12 @@ source "$SCRIPT_DIR/functions.sh"
 # before the lookup, otherwise the key never matches and every auth fails.
 # PASSWD_FILE env overrides both (for per-server wrapper scripts).
 PASSWD_FILE="${PASSWD_FILE:-}"
+# Basename of the server's config; also the key for the per-server
+# allow_unknown flag checked in main() (empty when only PASSWD_FILE
+# was exported, e.g. by a wrapper).
+config_key="${config:-}"
+config_key="${config_key##*/}"
 if [[ -z "$PASSWD_FILE" ]]; then
-    config_key="${config:-}"
-    config_key="${config_key##*/}"
     if [[ -n "$config_key" ]]; then
         PASSWD_FILE="${passwords[$config_key]:-}"
     fi
@@ -122,6 +132,15 @@ main() {
 
     if [[ $found -eq 1 ]]; then
         fail "$username"
+    fi
+
+    # User is not in the passwd file: reject, unless the per-server flag
+    # allow_unknown is set for this config (see header). Without a config
+    # basename (pure PASSWD_FILE wrapper) there is no key to look up and
+    # the flag is not applied - fail closed.
+    if [[ -n "$config_key" && "${allow_unknown[$config_key]:-0}" == "1" ]]; then
+        log "Auth for unknown user '$username' allowed by allow_unknown ($config_key)"
+        exit 0
     fi
     log "Auth for unknown user failed"
     exit 1

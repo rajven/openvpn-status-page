@@ -1,10 +1,13 @@
 #!/bin/bash
 
-# Set or change a user's password in the auth-user-pass passwd file.
+# Set or change a user's password in the auth-user-pass passwd file,
+# or delete the user's entry.
 #
-# Usage: passwd_client.sh <passwd_file> <username> [-|input_file]
+# Usage: passwd_client.sh <passwd_file> <username> [-|input_file|-d]
 # Example (called from the web panel, password on stdin):
 #   printf '%s\n' "$password" | passwd_client.sh /etc/openvpn/server/server/passwd user1 -
+# Delete (idempotent, no password needed, called by the panel's Del Passwd):
+#   passwd_client.sh /etc/openvpn/server/server/passwd user1 -d
 #
 # The password must travel via stdin, never via argv (argv is visible
 # in `ps` to every local user).
@@ -13,7 +16,7 @@
 #   username:$6$...   SHA-512-crypt hash (written by this script)
 #   username:secret   plaintext (accepted by verify_client.sh for compat)
 #
-# set/change operations are atomic (tmp file + mv), the result is 0600 root.
+# set/change/delete are atomic (tmp file + mv), the result is 0600 root.
 
 set -o errexit
 set -o nounset
@@ -24,7 +27,7 @@ source "$SCRIPT_DIR/config"
 source "$SCRIPT_DIR/functions.sh"
 
 show_usage() {
-    echo "Usage: $0 <passwd_file> <username> [- for stdin]"
+    echo "Usage: $0 <passwd_file> <username> [- for stdin | -d to delete]"
     exit 1
 }
 
@@ -32,6 +35,41 @@ cleanup() {
     if [[ -n "${tmp:-}" && -e "$tmp" ]]; then
         rm -f "$tmp"
     fi
+}
+
+# Remove every entry of the user (exact match on the first ':' field,
+# never a regex built from user data), atomically, preserving the rest
+# of the file. Idempotent: deleting an absent user succeeds and leaves
+# the file unchanged in content.
+delete_entry() {
+    local passwd_file="$1"
+    local username="$2"
+
+    if [[ ! -f "$passwd_file" ]]; then
+        log "Password entry for ${username} not present (no passwd file: ${passwd_file})"
+        return 0
+    fi
+
+    local removed
+    removed="$(awk -F':' -v u="$username" '$1 == u' "$passwd_file" | wc -l)"
+
+    local dir tmp
+    dir="$(dirname "$passwd_file")"
+    tmp="$(mktemp "$dir/.passwd.XXXXXX")"
+    trap cleanup EXIT
+
+    awk -F':' -v u="$username" '$1 != u { print }' "$passwd_file" > "$tmp"
+
+    mv "$tmp" "$passwd_file"
+    chmod 600 "$passwd_file"
+    chown "${owner_user}:${owner_group}" "$passwd_file"
+
+    if [[ "$removed" -gt 0 ]]; then
+        log "Password entry removed for user ${username} in ${passwd_file}"
+    else
+        log "Password entry for ${username} not present in ${passwd_file}"
+    fi
+    return 0
 }
 
 main() {
@@ -49,6 +87,12 @@ main() {
 
     # Parent directory must exist and be writable
     check_ccd_path "$passwd_file"
+
+    # Delete mode: remove the user's entry, no password needed
+    if [[ "$input_file" == "-d" || "$input_file" == "--delete" ]]; then
+        delete_entry "$passwd_file" "$username"
+        exit 0
+    fi
 
     if ! command -v openssl >/dev/null 2>&1; then
         log "Error: openssl not found, cannot hash passwords"
